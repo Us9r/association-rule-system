@@ -1,0 +1,179 @@
+{% extends 'base.html' %}
+
+{% block title %}Laporan - Sistem Pola Kombinasi Penyakit{% endblock %}
+{% block header_title %}Laporan Hasil Analisis{% endblock %}
+
+{% block head %}
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+    @media print {
+        body * {
+            visibility: hidden;
+        }
+        #print-area, #print-area * {
+            visibility: visible;
+        }
+        #print-area {
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 100%;
+        }
+        .no-print {
+            display: none !important;
+        }
+        .app-container {
+            display: block;
+        }
+        .sidebar {
+            display: none;
+        }
+        .main-content {
+            margin: 0;
+            padding: 0;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto p-4">
+    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 no-print gap-4">
+        <div>
+            <h1 class="text-2xl font-semibold mb-1 text-slate-800">Laporan Hasil Analisis</h1>
+            <p class="text-sm text-slate-500">Cetak dokumen PDF atau ekspor data aturan asosiasi ke Excel</p>
+        </div>
+
+        <div class="flex items-center gap-2">
+            <button onclick="window.print()" class="bg-slate-700 hover:bg-slate-800 text-white font-medium py-2 px-4 rounded-lg shadow-sm flex items-center gap-2 text-sm transition-colors">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+                Cetak PDF
+            </button>
+            <a href="{{ url_for('export_excel') }}" class="bg-emerald-600 hover:bg-emerald-700 text-white font-medium py-2 px-4 rounded-lg shadow-sm flex items-center gap-2 text-sm transition-colors">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+                Export Excel
+            </a>
+        </div>
+    </div>
+
+    <div id="print-area" class="bg-white shadow rounded-lg p-8 border border-gray-200">
+        <div class="text-center mb-8 border-b pb-6">
+            <h2 class="text-2xl font-bold text-gray-800">LAPORAN HASIL ANALISIS FP-GROWTH</h2>
+            <h3 class="text-lg text-gray-600 font-semibold mt-1">POLA KOMBINASI PENYAKIT</h3>
+            <p class="text-sm text-gray-500 mt-2">RSUD SEKAYU</p>
+        </div>
+
+        {% if aturan %}
+        <div class="mb-10">
+            <h4 class="text-lg font-bold text-gray-800 mb-4 text-center">Top 5 Aturan Asosiasi (Berdasarkan Confidence)</h4>
+            <div class="h-64 md:h-80 w-full relative">
+                <canvas id="confidenceChart"></canvas>
+            </div>
+        </div>
+
+        <div>
+            <h4 class="text-lg font-bold text-gray-800 mb-4">Detail Data Aturan Asosiasi</h4>
+            <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-gray-300 border border-gray-300">
+                    <thead class="bg-gray-100">
+                        <tr>
+                            <th class="border border-gray-300 px-4 py-2 text-left text-xs font-bold text-gray-700 uppercase">No</th>
+                            <th class="border border-gray-300 px-4 py-2 text-left text-xs font-bold text-gray-700 uppercase">Antecedent (X)</th>
+                            <th class="border border-gray-300 px-4 py-2 text-left text-xs font-bold text-gray-700 uppercase">Consequent (Y)</th>
+                            <th class="border border-gray-300 px-4 py-2 text-center text-xs font-bold text-gray-700 uppercase">Support</th>
+                            <th class="border border-gray-300 px-4 py-2 text-center text-xs font-bold text-gray-700 uppercase">Confidence</th>
+                            <th class="border border-gray-300 px-4 py-2 text-center text-xs font-bold text-gray-700 uppercase">Lift Ratio</th>
+                        </tr>
+                    </thead>
+                    <tbody class="bg-white divide-y divide-gray-200">
+                        {% for item in aturan %}
+                        <tr>
+                            <td class="border border-gray-300 px-4 py-2 text-sm text-gray-700">{{ loop.index }}</td>
+                            <td class="border border-gray-300 px-4 py-2 text-sm text-gray-900 font-medium">{{ item.antecedent }}</td>
+                            <td class="border border-gray-300 px-4 py-2 text-sm text-gray-900 font-medium">{{ item.consequent }}</td>
+                            <td class="border border-gray-300 px-4 py-2 text-sm text-center text-gray-700">{{ "%.4f"|format(item.support) }}</td>
+                            <td class="border border-gray-300 px-4 py-2 text-sm text-center text-gray-700">{{ "%.2f"|format(item.confidence) }}%</td>
+                            <td class="border border-gray-300 px-4 py-2 text-sm text-center text-gray-700">{{ "%.4f"|format(item.lift_ratio) }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        {% else %}
+        <div class="text-center py-12">
+            <svg class="mx-auto h-12 w-12 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                <path vector-effect="non-scaling-stroke" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 13h6m-3-3v6m-9 1V7a2 2 0 012-2h6l2 2h6a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z" />
+            </svg>
+            <h3 class="mt-2 text-sm font-medium text-gray-900">Belum Ada Data</h3>
+            <p class="mt-1 text-sm text-gray-500">Jalankan proses FP-Growth terlebih dahulu untuk melihat laporan.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% if aturan %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const ctx = document.getElementById('confidenceChart').getContext('2d');
+        
+        // Data parsed from Flask
+        const labels = {{ chart_labels | tojson }};
+        const data = {{ chart_data | tojson }};
+        
+        new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: 'Confidence (%)',
+                    data: data,
+                    backgroundColor: 'rgba(59, 130, 246, 0.5)',
+                    borderColor: 'rgb(59, 130, 246)',
+                    borderWidth: 1,
+                    borderRadius: 4
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        max: 100,
+                        title: {
+                            display: true,
+                            text: 'Persentase Confidence'
+                        }
+                    },
+                    x: {
+                        ticks: {
+                            callback: function(val, index) {
+                                // Truncate long labels
+                                let label = this.getLabelForValue(val);
+                                return label.length > 20 ? label.substr(0, 20) + '...' : label;
+                            }
+                        }
+                    }
+                },
+                plugins: {
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                return 'Confidence: ' + context.parsed.y + '%';
+                            }
+                        }
+                    },
+                    legend: {
+                        display: false
+                    }
+                }
+            }
+        });
+    });
+</script>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,176 @@
+{% extends 'base.html' %}
+
+{% block title %}Dashboard - Sistem Pola Kombinasi Penyakit{% endblock %}
+{% block header_title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto">
+    <!-- Welcome Header -->
+    <div class="mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
+        <div>
+            <h1 class="text-2xl font-bold text-slate-800">Selamat Datang, {{ session.get('nama_lengkap', 'Pengguna') }}!</h1>
+            <p class="text-sm text-slate-500 mt-1">
+                Hak Akses: <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold {% if session.get('role') == 'Administrator' %}bg-purple-100 text-purple-800 border border-purple-200{% else %}bg-blue-100 text-blue-800 border border-blue-200{% endif %}">{{ session.get('role') }}</span> — Sistem Pola Kombinasi Penyakit Rawat Jalan RSUD Sekayu
+            </p>
+        </div>
+        <div>
+            {% if session.get('role') == 'Administrator' %}
+            <a href="{{ url_for('fp_growth') }}" class="bg-[#2563EB] hover:bg-blue-700 text-white font-medium py-2.5 px-4 rounded-lg flex items-center gap-2 text-sm transition-colors shadow-sm font-semibold">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                Proses FP-Growth
+            </a>
+            {% else %}
+            <a href="{{ url_for('rekam_medis') }}" class="bg-[#2563EB] hover:bg-blue-700 text-white font-medium py-2.5 px-4 rounded-lg flex items-center gap-2 text-sm transition-colors shadow-sm font-semibold">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+                Input Rekam Medis
+            </a>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Stats Cards -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-6 mb-8">
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 flex items-center justify-between">
+            <div class="flex items-center gap-4">
+                <div class="w-12 h-12 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>
+                </div>
+                <div>
+                    <p class="text-[13px] text-slate-500 font-medium mb-1">Total Pasien Unik</p>
+                    <h3 class="text-2xl font-bold text-slate-800 leading-none">{{ total_pasien }}</h3>
+                    <p class="text-[11px] text-slate-400 mt-1">{{ total_rekam_medis }} entri rekam medis</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 flex items-center justify-between">
+            <div class="flex items-center gap-4">
+                <div class="w-12 h-12 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                </div>
+                <div>
+                    <p class="text-[13px] text-slate-500 font-medium mb-1">Total Transaksi</p>
+                    <h3 class="text-2xl font-bold text-slate-800 leading-none">{{ total_transaksi }}</h3>
+                    <p class="text-[11px] text-slate-400 mt-1">Kunjungan Pasien</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 flex items-center justify-between">
+            <div class="flex items-center gap-4">
+                <div class="w-12 h-12 rounded-full bg-amber-50 text-amber-500 flex items-center justify-center shrink-0">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"></path></svg>
+                </div>
+                <div>
+                    <p class="text-[13px] text-slate-500 font-medium mb-1">Diagnosis ICD-10</p>
+                    <h3 class="text-2xl font-bold text-slate-800 leading-none">{{ total_diagnosis }}</h3>
+                    <p class="text-[11px] text-slate-400 mt-1">Master kode penyakit</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 flex items-center justify-between">
+            <div class="flex items-center gap-4">
+                <div class="w-12 h-12 rounded-full bg-purple-50 text-purple-600 flex items-center justify-center shrink-0">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg>
+                </div>
+                <div>
+                    <p class="text-[13px] text-slate-500 font-medium mb-1">Rule Dihasilkan</p>
+                    <h3 class="text-2xl font-bold text-slate-800 leading-none">{{ total_aturan }}</h3>
+                    <p class="text-[11px] text-slate-400 mt-1">Pola kombinasi aktif</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Charts / Panels -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 lg:col-span-2 flex flex-col">
+            <h3 class="text-[15px] font-bold text-slate-800 mb-6 border-b pb-4">Jumlah Data per Bulan</h3>
+            <div class="flex-1 w-full relative min-h-[300px]">
+                <canvas id="monthlyChart"></canvas>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+            <h3 class="text-[15px] font-bold text-slate-800 mb-4 border-b pb-4">Top 5 Penyakit Terbanyak</h3>
+            <ul class="space-y-4 mt-2">
+                {% for diag in top_diagnosis %}
+                <li class="flex justify-between items-center pb-3 border-b border-slate-50 last:border-0 last:pb-0">
+                    <span class="text-sm font-medium text-slate-700 flex items-center gap-3">
+                        <span class="text-slate-400 font-normal">{{ loop.index }}.</span>
+                        {{ diag.diagnosis }}
+                    </span>
+                    <span class="text-sm font-bold text-slate-800">{{ diag.total }}</span>
+                </li>
+                {% else %}
+                <li class="text-sm text-slate-500 italic text-center py-8">Belum ada data rekam medis.</li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const ctx = document.getElementById('monthlyChart').getContext('2d');
+        
+        const labels = {{ monthly_labels | tojson }};
+        const data = {{ monthly_data | tojson }};
+        
+        new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: 'Jumlah Data',
+                    data: data,
+                    backgroundColor: '#2563EB', // blue-600
+                    borderRadius: 4,
+                    barThickness: 16
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        grid: {
+                            color: '#f1f5f9',
+                            drawBorder: false,
+                        },
+                        ticks: {
+                            font: { family: "'Inter', sans-serif", size: 11 },
+                            color: '#64748b'
+                        }
+                    },
+                    x: {
+                        grid: {
+                            display: false,
+                            drawBorder: false,
+                        },
+                        ticks: {
+                            font: { family: "'Inter', sans-serif", size: 11 },
+                            color: '#64748b'
+                        }
+                    }
+                },
+                plugins: {
+                    legend: {
+                        display: false
+                    },
+                    tooltip: {
+                        backgroundColor: '#1e293b',
+                        padding: 12,
+                        titleFont: { family: "'Inter', sans-serif", size: 13 },
+                        bodyFont: { family: "'Inter', sans-serif", size: 13 }
+                    }
+                }
+            }
+        });
+    });
+</script>
+{% endblock %}

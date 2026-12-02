@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Sistem Pola Kombinasi Penyakit{% endblock %}</title>
+    <!-- Favicon inline SVG to prevent browser tab glitch/404 -->
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232563EB' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M22 12h-4l-3 9L9 3l-3 9H2'/%3E%3C/svg%3E">
+    
+    <!-- Critical Base CSS to eliminate FOUC & icon glitching -->
+    <style>
+        *, ::before, ::after { box-sizing: border-box; }
+        html, body { height: 100%; margin: 0; padding: 0; background-color: #f8fafc; font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+        svg {
+            display: inline-block;
+            vertical-align: middle;
+            flex-shrink: 0;
+            width: 1.125rem;
+            height: 1.125rem;
+        }
+        .w-4 { width: 1rem !important; height: 1rem !important; }
+        .w-5 { width: 1.25rem !important; height: 1.25rem !important; }
+        .w-6 { width: 1.5rem !important; height: 1.5rem !important; }
+        .w-\[18px\] { width: 18px !important; height: 18px !important; }
+        aside {
+            width: 16rem !important;
+            background-color: #172A45 !important;
+            color: #ffffff;
+            flex-shrink: 0;
+        }
+        @media (min-width: 1024px) {
+            aside {
+                position: static !important;
+                transform: none !important;
+                transition: none !important;
+            }
+        }
+        [x-cloak] { display: none !important; }
+        .sidebar-item-active {
+            background-color: #2563EB !important;
+            border-left: 4px solid white;
+        }
+        .submenu-item-active {
+            color: white !important;
+            font-weight: 600;
+        }
+        @media print {
+            .no-print { display: none !important; }
+            .print-only { display: block !important; }
+            body, .main-content { background-color: white !important; }
+        }
+    </style>
+
+    <!-- Google Fonts (Inter) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS (Synchronous without defer to eliminate render flicker) -->
+    <script src="https://cdn.tailwindcss.com?plugins=forms,typography,aspect-ratio"></script>
+    <!-- Chart.js for dashboard -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        sidebar: '#172A45',
+                        primary: '#2563EB',
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Alpine.js for dropdowns and sidebar toggle -->
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    {% block head %}{% endblock %}
+</head>
+<body x-data="{ sidebarOpen: true }" class="bg-slate-50 font-sans text-slate-800 flex h-screen overflow-hidden">
+    
+    <!-- Sidebar -->
+    <aside :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full'" class="fixed inset-y-0 left-0 z-50 w-64 bg-[#172A45] text-white transition-transform duration-300 ease-in-out lg:static lg:translate-x-0 flex flex-col h-screen shrink-0">
+        <div class="px-5 py-4 border-b border-white/10 flex items-center gap-3 min-h-[64px] shrink-0">
+            <div class="w-9 h-9 rounded-lg bg-blue-600 flex items-center justify-center shrink-0 shadow-sm" style="width: 36px; height: 36px;">
+                <svg class="w-5 h-5 text-white" width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M22 12h-4l-3 9L9 3l-3 9H2"/>
+                </svg>
+            </div>
+            <div class="overflow-hidden">
+                <h1 class="font-bold text-[14px] leading-tight tracking-wide text-white truncate">
+                    Sistem Pola
+                </h1>
+                <p class="text-[11px] text-slate-400 font-medium leading-none mt-0.5 truncate">Kombinasi Penyakit</p>
+            </div>
+        </div>
+        
+        <nav class="flex-1 overflow-y-auto py-4 scrollbar-hide">
+            <ul class="space-y-1">
+                <li>
+                    <a href="{{ url_for('dashboard') }}" class="flex items-center px-5 py-3 text-sm font-medium hover:bg-white/10 transition-colors {{ 'sidebar-item-active' if request.endpoint == 'dashboard' else 'text-slate-300' }}">
+                        <svg class="w-[18px] h-[18px] mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
+                        Dashboard
+                    </a>
+                </li>
+                <li>
+                    <a href="{{ url_for('rekam_medis') }}" class="flex items-center px-5 py-3 text-sm font-medium hover:bg-white/10 transition-colors {{ 'sidebar-item-active' if request.endpoint == 'rekam_medis' else 'text-slate-300' }}">
+                        <svg class="w-[18px] h-[18px] mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
+                        Data Rekam Medis
+                    </a>
+                </li>
+                <li>
+                    <a href="{{ url_for('diagnosis') }}" class="flex items-center px-5 py-3 text-sm font-medium hover:bg-white/10 transition-colors {{ 'sidebar-item-active' if request.endpoint == 'diagnosis' else 'text-slate-300' }}">
+                        <svg class="w-[18px] h-[18px] mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M22 12h-4l-3 9L9 3l-3 9H2"></path></svg>
+                        Data Diagnosis (ICD-10)
+                    </a>
+                </li>
+
+                {% if session.get('role') == 'Administrator' %}
+                <li class="pt-3 pb-1 px-5">
+                    <span class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Analisis Data</span>
+                </li>
+                <li>
+                    <a href="{{ url_for('fp_growth') }}" class="flex items-center px-5 py-3 text-sm font-medium hover:bg-white/10 transition-colors {{ 'sidebar-item-active' if request.endpoint == 'fp_growth' else 'text-slate-300' }}">
+                        <svg class="w-[18px] h-[18px] mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                        Proses FP-Growth
+                    </a>
+                </li>
+                
+                <li x-data="{ expanded: {{ 'true' if request.endpoint in ['hasil', 'frequent_itemset'] else 'false' }} }">
+                    <button @click="expanded = !expanded" class="w-full flex items-center justify-between px-5 py-3 text-sm font-medium hover:bg-white/10 transition-colors {{ 'sidebar-item-active' if request.endpoint in ['hasil', 'frequent_itemset'] else 'text-slate-300' }}">
+                        <div class="flex items-center">
+                            <svg class="w-[18px] h-[18px] mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
+                            Hasil Analisis
+                        </div>
+                        <svg :class="{'rotate-180': expanded}" class="w-4 h-4 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                    </button>
+                    <ul x-show="expanded" x-collapse x-cloak class="bg-black/20">
+                        <li>
+                            <a href="{{ url_for('frequent_itemset') }}" class="block pl-[46px] pr-5 py-2.5 text-[13px] {{ 'submenu-item-active' if request.endpoint == 'frequent_itemset' else 'text-slate-400 hover:text-white hover:bg-white/5' }}">
+                                Frequent Itemset
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('hasil') }}" class="block pl-[46px] pr-5 py-2.5 text-[13px] {{ 'submenu-item-active' if request.endpoint == 'hasil' else 'text-slate-400 hover:text-white hover:bg-white/5' }}">
+                                Association Rule
+                            </a>
+                        </li>
+                    </ul>
+                </li>
+                
+                <li>
+                    <a href="{{ url_for('laporan') }}" class="flex items-center px-5 py-3 text-sm font-medium hover:bg-white/10 transition-colors {{ 'sidebar-item-active' if request.endpoint == 'laporan' else 'text-slate-300' }}">
+                        <svg class="w-[18px] h-[18px] mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="12" y1="18" x2="12" y2="12"></line><line x1="9" y1="15" x2="15" y2="15"></line></svg>
+                        Laporan
+                    </a>
+                </li>
+                {% endif %}
+                
+                {% if session.get('role') == 'Administrator' %}
+                <li class="pt-3 pb-1 px-5">
+                    <span class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Pengaturan</span>
+                </li>
+                <li>
+                    <a href="{{ url_for('pengguna') }}" class="flex items-center px-5 py-3 text-sm font-medium hover:bg-white/10 transition-colors {{ 'sidebar-item-active' if request.endpoint == 'pengguna' else 'text-slate-300' }}">
+                        <svg class="w-[18px] h-[18px] mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+                        Manajemen Pengguna
+                    </a>
+                </li>
+                {% endif %}
+            </ul>
+        </nav>
+        
+        <div class="p-4 border-t border-white/10 mt-auto">
+            <a href="{{ url_for('logout') }}" class="flex items-center px-5 py-2.5 text-sm font-medium text-red-300 hover:bg-white/5 hover:text-red-200 transition-colors rounded-lg">
+                <svg class="w-[18px] h-[18px] mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+                Logout
+            </a>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <div class="flex-1 flex flex-col h-screen overflow-hidden main-content min-w-0">
+        <!-- Top Navbar -->
+        <header class="bg-white border-b border-slate-200 z-10 no-print">
+            <div class="flex items-center justify-between h-[64px] px-4 sm:px-6">
+                <div class="flex items-center">
+                    <button @click="sidebarOpen = !sidebarOpen" class="text-slate-500 hover:text-slate-800 focus:outline-none rounded-md p-1">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
+                    </button>
+                </div>
+                
+                <div class="flex items-center gap-3">
+                    <div class="flex items-center gap-3 px-2 py-1 rounded-full hover:bg-slate-50 cursor-pointer border border-transparent">
+                        <div class="w-9 h-9 rounded-full bg-slate-100 flex items-center justify-center overflow-hidden border border-slate-200 shrink-0" style="width: 36px; height: 36px;">
+                            <!-- User Icon Default -->
+                            <svg class="w-5 h-5 text-slate-500" width="20" height="20" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clip-rule="evenodd"></path></svg>
+                        </div>
+                        <div class="flex flex-col hidden sm:flex text-right mr-1">
+                            <span class="text-[13px] font-semibold text-slate-800 leading-tight">{{ session.get('nama_lengkap', 'Pengguna') }}</span>
+                            <span class="text-[11px] text-slate-500">{{ session.get('role', '') }}</span>
+                        </div>
+                        <svg class="w-4 h-4 text-slate-400" width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Page Content -->
+        <main class="flex-1 overflow-x-hidden overflow-y-auto p-4 sm:p-6 lg:p-8 print:p-0 print:bg-white">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="mb-6 rounded-md p-4 {% if category == 'error' %}bg-red-50 text-red-800 border border-red-200{% else %}bg-emerald-50 text-emerald-800 border border-emerald-200{% endif %} flex items-center gap-3 no-print">
+                            {% if category == 'error' %}
+                                <svg class="w-5 h-5 text-red-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                            {% else %}
+                                <svg class="w-5 h-5 text-emerald-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                            {% endif %}
+                            <span class="text-sm font-medium">{{ message }}</span>
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+            
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+
+    {% block scripts %}{% endblock %}
+</body>
+</html>

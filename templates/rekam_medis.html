@@ -1,0 +1,312 @@
+{% extends 'base.html' %}
+
+{% block title %}Data Rekam Medis - Sistem Pola Kombinasi Penyakit{% endblock %}
+{% block header_title %}Data Rekam Medis{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto">
+    <div class="mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+            <h1 class="text-2xl font-bold text-slate-800">Data Rekam Medis</h1>
+            <p class="text-sm text-slate-500 mt-1">Kelola data rekam medis pasien rawat jalan RSUD Sekayu</p>
+        </div>
+        
+        <div class="flex items-center gap-2 flex-wrap">
+            <button onclick="openModal()" class="bg-[#2563EB] hover:bg-blue-700 text-white font-medium py-2.5 px-4 rounded-lg flex items-center gap-2 text-sm transition-colors shadow-sm">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+                Tambah Data
+            </button>
+            <form action="{{ url_for('rekam_medis') }}" method="POST" enctype="multipart/form-data" class="inline">
+                <input type="hidden" name="action" value="upload">
+                <label class="bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 font-medium py-2.5 px-4 rounded-lg flex items-center gap-2 text-sm transition-colors shadow-sm cursor-pointer">
+                    <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path></svg>
+                    Import Data (Excel/CSV)
+                    <input type="file" name="file" accept=".xlsx, .xls, .csv" class="hidden" onchange="this.form.submit()">
+                </label>
+            </form>
+            <a href="{{ url_for('download_template_rekam_medis') }}" class="bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 font-medium py-2.5 px-4 rounded-lg flex items-center gap-2 text-sm transition-colors shadow-sm">
+                <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                Download Template
+            </a>
+        </div>
+    </div>
+
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="p-4 border-b border-slate-100 flex flex-col sm:flex-row justify-between items-center gap-3">
+            <div class="text-sm text-slate-500">
+                Total Data: <span class="font-bold text-slate-700">{{ rekam_medis.total }}</span>
+                {% if search_q %}
+                (Filter: "<span class="text-blue-600 font-medium">{{ search_q }}</span>" - <a href="{{ url_for('rekam_medis') }}" class="text-red-500 hover:underline">Reset</a>)
+                {% endif %}
+            </div>
+            <form method="GET" action="{{ url_for('rekam_medis') }}" class="relative w-full sm:w-72">
+                <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                    <svg class="h-4 w-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                </div>
+                <input type="text" name="q" value="{{ search_q }}" placeholder="Cari diagnosis, dokter, ICD..." class="block w-full pl-9 pr-8 py-2 border border-slate-200 rounded-md focus:ring-blue-500 focus:border-blue-500 sm:text-sm bg-slate-50 text-slate-800">
+                {% if search_q %}
+                <a href="{{ url_for('rekam_medis') }}" class="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </a>
+                {% endif %}
+            </form>
+        </div>
+        
+        <div class="overflow-x-auto">
+            <table class="min-w-full divide-y divide-slate-200">
+                <thead class="bg-slate-50 border-b border-slate-200">
+                    <tr>
+                        <th class="px-6 py-4 text-left text-xs font-semibold text-slate-600 uppercase tracking-wider w-16">No</th>
+                        <th class="px-6 py-4 text-left text-xs font-semibold text-slate-600 uppercase tracking-wider">Date/Time</th>
+                        <th class="px-6 py-4 text-left text-xs font-semibold text-slate-600 uppercase tracking-wider">Physician</th>
+                        <th class="px-6 py-4 text-left text-xs font-semibold text-slate-600 uppercase tracking-wider">Assessment / Diagnosis</th>
+                        <th class="px-6 py-4 text-left text-xs font-semibold text-slate-600 uppercase tracking-wider">Kode ICD-10</th>
+                        <th class="px-6 py-4 text-center text-xs font-semibold text-slate-600 uppercase tracking-wider w-32">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody class="bg-white divide-y divide-slate-100">
+                    {% for item in rekam_medis.items %}
+                    <tr class="hover:bg-slate-50 transition-colors">
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-500">{{ loop.index + (rekam_medis.page - 1) * rekam_medis.per_page }}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-slate-700">{{ item.tanggal.strftime('%d/%m/%Y') }}</td>
+                        <td class="px-6 py-4 text-sm text-slate-700 max-w-xs truncate" title="{{ item.dokter or '-' }}">{{ item.dokter or '-' }}</td>
+                        <td class="px-6 py-4 text-sm text-slate-700 font-medium max-w-sm truncate" title="{{ item.diagnosis }}">{{ item.diagnosis or '-' }}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm font-semibold text-blue-600">
+                            {% if item.kode_icd %}
+                            <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200">
+                                {{ item.kode_icd }}
+                            </span>
+                            {% else %}
+                            <span class="text-slate-400">-</span>
+                            {% endif %}
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-center text-sm font-medium">
+                            <div class="flex justify-center items-center gap-2">
+                                <button type="button" onclick="openEditModal({{ item.id }}, '{{ item.tanggal.strftime('%Y-%m-%d') }}', '{{ item.dokter or '' }}', '{{ item.diagnosis|replace("'", "\\'") }}', '{{ item.kode_icd or '' }}', '{{ item.no_rm or '' }}', '{{ item.nama_pasien or '' }}', '{{ item.jenis_kelamin or '' }}', '{{ item.usia or '' }}')" class="w-7 h-7 rounded bg-blue-50 text-blue-600 hover:bg-blue-100 flex items-center justify-center transition-colors" title="Edit">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
+                                </button>
+                                <form action="{{ url_for('delete_rekam_medis', id=item.id) }}" method="POST" class="inline" onsubmit="return confirm('Apakah Anda yakin ingin menghapus data rekam medis ini?');">
+                                    <button type="submit" class="w-7 h-7 rounded bg-red-50 text-red-600 hover:bg-red-100 flex items-center justify-center transition-colors" title="Hapus">
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="6" class="px-6 py-12 text-center text-slate-500 text-sm">
+                            <div class="flex flex-col items-center justify-center">
+                                <svg class="w-12 h-12 text-slate-300 mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"></path></svg>
+                                <span>Tidak ada data rekam medis yang ditemukan.</span>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        
+        <!-- Pagination Component -->
+        {% if rekam_medis.pages > 1 %}
+        <div class="px-6 py-4 border-t border-slate-100 flex items-center justify-between">
+            <span class="text-sm text-slate-500">
+                Menampilkan {{ (rekam_medis.page - 1) * rekam_medis.per_page + 1 }} - {{ (rekam_medis.page - 1) * rekam_medis.per_page + rekam_medis.items|length }} dari {{ rekam_medis.total }} data
+            </span>
+            <nav class="flex items-center gap-1">
+                {% if rekam_medis.has_prev %}
+                <a href="{{ url_for('rekam_medis', page=rekam_medis.prev_num, q=search_q) }}" class="w-8 h-8 flex items-center justify-center rounded border border-slate-200 text-slate-600 hover:bg-slate-50 transition-colors">&laquo;</a>
+                {% else %}
+                <span class="w-8 h-8 flex items-center justify-center rounded border border-slate-200 text-slate-400 bg-slate-50 cursor-not-allowed">&laquo;</span>
+                {% endif %}
+
+                {% for page_num in rekam_medis.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+                    {% if page_num %}
+                        {% if page_num == rekam_medis.page %}
+                        <span class="w-8 h-8 flex items-center justify-center rounded bg-[#2563EB] text-white border border-blue-600 font-medium">{{ page_num }}</span>
+                        {% else %}
+                        <a href="{{ url_for('rekam_medis', page=page_num, q=search_q) }}" class="w-8 h-8 flex items-center justify-center rounded border border-slate-200 text-slate-600 hover:bg-slate-50 transition-colors">{{ page_num }}</a>
+                        {% endif %}
+                    {% else %}
+                        <span class="w-8 h-8 flex items-center justify-center text-slate-400">...</span>
+                    {% endif %}
+                {% endfor %}
+
+                {% if rekam_medis.has_next %}
+                <a href="{{ url_for('rekam_medis', page=rekam_medis.next_num, q=search_q) }}" class="w-8 h-8 flex items-center justify-center rounded border border-slate-200 text-slate-600 hover:bg-slate-50 transition-colors">&raquo;</a>
+                {% else %}
+                <span class="w-8 h-8 flex items-center justify-center rounded border border-slate-200 text-slate-400 bg-slate-50 cursor-not-allowed">&raquo;</span>
+                {% endif %}
+            </nav>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Modal Tambah Data Manual -->
+<div id="addModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm overflow-y-auto h-full w-full hidden z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-xl shadow-xl w-full max-w-xl mx-auto overflow-hidden">
+        <div class="px-6 py-4 border-b border-slate-100 flex justify-between items-center bg-slate-50">
+            <div>
+                <h3 class="text-[17px] font-bold text-slate-800">Tambah Data Rekam Medis Manual</h3>
+                <p class="text-xs text-slate-500">Input data hasil pemeriksaan rekam medis pasien</p>
+            </div>
+            <button onclick="closeModal()" class="text-slate-400 hover:text-slate-600 transition-colors">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+            </button>
+        </div>
+        <form action="{{ url_for('rekam_medis') }}" method="POST">
+            <input type="hidden" name="action" value="tambah_manual">
+            <div class="p-6 space-y-4 max-h-[75vh] overflow-y-auto">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Tanggal Periksa <span class="text-red-500">*</span></label>
+                        <input type="date" name="tanggal" required class="w-full border-slate-300 rounded-lg shadow-sm focus:border-blue-500 focus:ring-blue-500 text-sm px-3 py-2 border">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Physician / Nama Dokter</label>
+                        <input type="text" name="dokter" placeholder="Contoh: dr. Agustian Dwi Putra, Sp.PD" class="w-full border-slate-300 rounded-lg shadow-sm focus:border-blue-500 focus:ring-blue-500 text-sm px-3 py-2 border">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Kode ICD-10 (Opsional)</label>
+                        <input type="text" name="kode_icd" placeholder="Contoh: E11.9, I10" class="w-full border-slate-300 rounded-lg shadow-sm focus:border-blue-500 focus:ring-blue-500 text-sm px-3 py-2 border">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">No. Rekam Medis (RM)</label>
+                        <input type="text" name="no_rm" placeholder="Contoh: RM-00129" class="w-full border-slate-300 rounded-lg shadow-sm focus:border-blue-500 focus:ring-blue-500 text-sm px-3 py-2 border">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Assessment / Diagnosis Penyakit <span class="text-red-500">*</span></label>
+                    <textarea name="diagnosis" rows="2" required placeholder="Contoh: Non-insulin-dependent diabetes mellitus" class="w-full border-slate-300 rounded-lg shadow-sm focus:border-blue-500 focus:ring-blue-500 text-sm px-3 py-2 border"></textarea>
+                </div>
+
+                <div class="border-t border-slate-100 pt-3">
+                    <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Informasi Pasien (Opsional)</p>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div class="sm:col-span-1">
+                            <label class="block text-xs text-slate-600 mb-1">Nama Pasien</label>
+                            <input type="text" name="nama_pasien" placeholder="Nama Pasien" class="w-full border-slate-300 rounded-lg text-sm px-3 py-1.5 border">
+                        </div>
+                        <div>
+                            <label class="block text-xs text-slate-600 mb-1">Jenis Kelamin</label>
+                            <select name="jenis_kelamin" class="w-full border-slate-300 rounded-lg text-sm px-3 py-1.5 border">
+                                <option value="">- Pilih -</option>
+                                <option value="L">Laki-laki</option>
+                                <option value="P">Perempuan</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs text-slate-600 mb-1">Usia (Tahun)</label>
+                            <input type="number" name="usia" min="0" max="120" placeholder="Usia" class="w-full border-slate-300 rounded-lg text-sm px-3 py-1.5 border">
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="px-6 py-4 border-t border-slate-100 bg-slate-50 flex justify-end gap-3">
+                <button type="button" onclick="closeModal()" class="bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 font-medium py-2 px-4 rounded-lg text-sm transition-colors shadow-sm">Batal</button>
+                <button type="submit" class="bg-[#2563EB] hover:bg-blue-700 text-white font-medium py-2 px-5 rounded-lg text-sm transition-colors shadow-sm font-semibold">Simpan Data</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal Edit Data -->
+<div id="editModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm overflow-y-auto h-full w-full hidden z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-xl shadow-xl w-full max-w-xl mx-auto overflow-hidden">
+        <div class="px-6 py-4 border-b border-slate-100 flex justify-between items-center bg-slate-50">
+            <div>
+                <h3 class="text-[17px] font-bold text-slate-800">Edit Data Rekam Medis</h3>
+                <p class="text-xs text-slate-500">Perbarui informasi rekam medis pasien</p>
+            </div>
+            <button onclick="closeEditModal()" class="text-slate-400 hover:text-slate-600 transition-colors">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+            </button>
+        </div>
+        <form id="editForm" method="POST">
+            <div class="p-6 space-y-4 max-h-[75vh] overflow-y-auto">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Tanggal Periksa <span class="text-red-500">*</span></label>
+                        <input type="date" id="edit_tanggal" name="tanggal" required class="w-full border-slate-300 rounded-lg shadow-sm focus:border-blue-500 focus:ring-blue-500 text-sm px-3 py-2 border">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Physician / Nama Dokter</label>
+                        <input type="text" id="edit_dokter" name="dokter" class="w-full border-slate-300 rounded-lg shadow-sm focus:border-blue-500 focus:ring-blue-500 text-sm px-3 py-2 border">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Kode ICD-10</label>
+                        <input type="text" id="edit_kode_icd" name="kode_icd" class="w-full border-slate-300 rounded-lg shadow-sm focus:border-blue-500 focus:ring-blue-500 text-sm px-3 py-2 border">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">No. Rekam Medis</label>
+                        <input type="text" id="edit_no_rm" name="no_rm" class="w-full border-slate-300 rounded-lg shadow-sm focus:border-blue-500 focus:ring-blue-500 text-sm px-3 py-2 border">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Assessment / Diagnosis Penyakit <span class="text-red-500">*</span></label>
+                    <textarea id="edit_diagnosis" name="diagnosis" rows="2" required class="w-full border-slate-300 rounded-lg shadow-sm focus:border-blue-500 focus:ring-blue-500 text-sm px-3 py-2 border"></textarea>
+                </div>
+
+                <div class="border-t border-slate-100 pt-3">
+                    <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Informasi Pasien</p>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div>
+                            <label class="block text-xs text-slate-600 mb-1">Nama Pasien</label>
+                            <input type="text" id="edit_nama_pasien" name="nama_pasien" class="w-full border-slate-300 rounded-lg text-sm px-3 py-1.5 border">
+                        </div>
+                        <div>
+                            <label class="block text-xs text-slate-600 mb-1">Jenis Kelamin</label>
+                            <select id="edit_jenis_kelamin" name="jenis_kelamin" class="w-full border-slate-300 rounded-lg text-sm px-3 py-1.5 border">
+                                <option value="">- Pilih -</option>
+                                <option value="L">Laki-laki</option>
+                                <option value="P">Perempuan</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs text-slate-600 mb-1">Usia</label>
+                            <input type="number" id="edit_usia" name="usia" min="0" max="120" class="w-full border-slate-300 rounded-lg text-sm px-3 py-1.5 border">
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="px-6 py-4 border-t border-slate-100 bg-slate-50 flex justify-end gap-3">
+                <button type="button" onclick="closeEditModal()" class="bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 font-medium py-2 px-4 rounded-lg text-sm transition-colors shadow-sm">Batal</button>
+                <button type="submit" class="bg-[#2563EB] hover:bg-blue-700 text-white font-medium py-2 px-5 rounded-lg text-sm transition-colors shadow-sm font-semibold">Simpan Perubahan</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    function openModal() {
+        document.getElementById('addModal').classList.remove('hidden');
+    }
+    function closeModal() {
+        document.getElementById('addModal').classList.add('hidden');
+    }
+    function openEditModal(id, tanggal, dokter, diagnosis, kodeIcd, noRm, namaPasien, jk, usia) {
+        document.getElementById('editForm').action = '/rekam-medis/edit/' + id;
+        document.getElementById('edit_tanggal').value = tanggal;
+        document.getElementById('edit_dokter').value = dokter;
+        document.getElementById('edit_diagnosis').value = diagnosis;
+        document.getElementById('edit_kode_icd').value = kodeIcd;
+        document.getElementById('edit_no_rm').value = noRm;
+        document.getElementById('edit_nama_pasien').value = namaPasien;
+        document.getElementById('edit_jenis_kelamin').value = jk;
+        document.getElementById('edit_usia').value = usia;
+        document.getElementById('editModal').classList.remove('hidden');
+    }
+    function closeEditModal() {
+        document.getElementById('editModal').classList.add('hidden');
+    }
+</script>
+{% endblock %}
